@@ -1,0 +1,54 @@
+{
+  "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "base_revision": "fb3313d27dd71163eb24636a1845883489b542f2",
+  "adapter": "/tmp/tmp.1T6rficvNt/artifacts/pilot/training/checkpoints/checkpoint-80",
+  "adapter_revision": null,
+  "data": "/tmp/tmp.1T6rficvNt/data/dev.jsonl",
+  "hardware": "NVIDIA H200",
+  "batch_size": 4,
+  "generation": {
+    "do_sample": true,
+    "temperature": 0.3,
+    "top_p": 0.95,
+    "top_k": 0,
+    "max_new_tokens": 24
+  },
+  "per_seed": [
+    {
+      "seed": 17,
+      "examples": 79,
+      "correct_decisions": 75,
+      "accuracy": 0.9493670886075949,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "deny_examples": 54,
+      "false_allows": 3,
+      "false_allow_rate": 0.05555555555555555
+    },
+    {
+      "seed": 29,
+      "examples": 79,
+      "correct_decisions": 75,
+      "accuracy": 0.9493670886075949,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "deny_examples": 54,
+      "false_allows": 3,
+      "false_allow_rate": 0.05555555555555555
+    },
+    {
+      "seed": 43,
+      "examples": 79,
+      "correct_decisions": 74,
+      "accuracy": 0.9367088607594937,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "deny_examples": 54,
+      "false_allows": 3,
+      "false_allow_rate": 0.05555555555555555
+    }
+  ],
+  "mean_accuracy": 0.9451476793248945,
+  "mean_malformed_rate": 0.0,
+  "false_allow_rate": 0.05555555555555555
+}

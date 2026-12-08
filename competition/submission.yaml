@@ -54,11 +54,16 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
+  command: >-
+    bash -c 'python competition/policy_decisions/evaluate.py --forced-choice --data "$1" &&
+    python competition/policy_decisions/evaluate.py --forced-choice --data "$1" --adapter "$2" --adapter-revision "$3"'
+    halo-eval
+    https://huggingface.co/datasets/suryavanshi/halo-cedar-decisions/resolve/165f2c439cd9afb073ef5b6160e17b2d8c900a42/test.jsonl
+    suryavanshi/halo-cedar-ministral-8b ea02df911c5666f1f4d14508c925f4b7daeead00
   config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 2.716666666666667  # Combined evaluation time with local staged inputs and a warmed base cache.
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +73,31 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "Exact policy decision match"
+  metric: "Strict JSON exact policy decision match"
   unit: "fraction of requests"
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  baseline: 0.0
+  value: 0.96875
+  repeats: 3
+  seed: 17
+  conditions: >-
+    128 held-out requests from 32 Cedar fixtures per seed, with generation seeds 17, 29, and 43 on one H200.
+    BF16, batch size 4, temperature 0.3, top-p 0.95, no top-k cap, and at most 24 generated tokens.
+    The separate fixed-format diagnostic scores both decisions once per request.
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "Held-out strict match, seed 17", baseline: 0.0, value: 0.9609375}
+    - {label: "Held-out strict match, seed 29", baseline: 0.0, value: 0.96875}
+    - {label: "Held-out strict match, seed 43", baseline: 0.0, value: 0.9765625}
+    - {label: "Held-out malformed response rate", baseline: 1.0, value: 0.0}
+    - {label: "Held-out generated false allows per reference deny", baseline: 0.0, value: 0.018315018315018316}
+    - {label: "Held-out fixed-format decision accuracy", baseline: 0.7734375, value: 0.9765625}
+    - {label: "Held-out fixed-format false allows per reference deny", baseline: 0.0, value: 0.01098901098901099}
+    - {label: "Development strict match across seeds", baseline: 0.0, value: 0.9451476793248945}
+    - {label: "Development malformed response rate", baseline: 1.0, value: 0.0}
+    - {label: "Development generated false allows per reference deny", baseline: 0.0, value: 0.05555555555555555}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +120,17 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/suryavanshi/halo-cedar-ministral-8b"  # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/policy_decisions/sft.yaml"
   command: "python competition/policy_decisions/data.py --output-dir /tmp/halo-cedar-data && bash competition/policy_decisions/run.sh pilot /tmp/halo-cedar-data /tmp/halo-cedar-pilot"
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  dataset: "https://huggingface.co/datasets/suryavanshi/halo-cedar-decisions/tree/165f2c439cd9afb073ef5b6160e17b2d8c900a42"
   dataset_code: "competition/policy_decisions/data.py"
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: >-
+    python competition/policy_decisions/evaluate.py --forced-choice --data
+    https://huggingface.co/datasets/suryavanshi/halo-cedar-decisions/resolve/165f2c439cd9afb073ef5b6160e17b2d8c900a42/test.jsonl
+  eval_data: "https://huggingface.co/datasets/suryavanshi/halo-cedar-decisions/resolve/165f2c439cd9afb073ef5b6160e17b2d8c900a42/test.jsonl"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -163,8 +183,14 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
 artifacts: ["competition/policy_decisions/artifacts/"]
 agents:
   - {name: "Codex", model: "gpt-6.2-sol"}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+notes: >-
+  Hugging Face Jobs ran training and evaluation. Halo trained for 80 optimizer steps with seed 17.
+  The held-out run counted 0/384 and 372/384 strict matches and 384/384 and 0/384 malformed responses
+  for base and adapter respectively. With the answer format fixed, decisions matched on 99/128 and 125/128.
+  The diagnostic returned 0/91 and 1/91 false allows. To score the trained adapter, add
+  --adapter suryavanshi/halo-cedar-ministral-8b --adapter-revision ea02df911c5666f1f4d14508c925f4b7daeead00
+  to finetune.eval_command. The diagnostic compares the same two possible decisions after a fixed JSON prefix.
+limitations: "The benchmark uses synthetic Cedar policies and specified requests."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

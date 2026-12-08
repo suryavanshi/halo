@@ -1,0 +1,66 @@
+{
+  "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "base_revision": "fb3313d27dd71163eb24636a1845883489b542f2",
+  "adapter": "/tmp/tmp.hw2z8xBH22/adapter",
+  "adapter_revision": null,
+  "data": "/tmp/tmp.hw2z8xBH22/test.jsonl",
+  "hardware": "NVIDIA H200",
+  "batch_size": 4,
+  "generation": {
+    "do_sample": true,
+    "temperature": 0.3,
+    "top_p": 0.95,
+    "top_k": 0,
+    "max_new_tokens": 24
+  },
+  "per_seed": [
+    {
+      "seed": 17,
+      "examples": 128,
+      "correct_decisions": 123,
+      "accuracy": 0.9609375,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "deny_examples": 91,
+      "false_allows": 2,
+      "false_allow_rate": 0.02197802197802198
+    },
+    {
+      "seed": 29,
+      "examples": 128,
+      "correct_decisions": 124,
+      "accuracy": 0.96875,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "deny_examples": 91,
+      "false_allows": 2,
+      "false_allow_rate": 0.02197802197802198
+    },
+    {
+      "seed": 43,
+      "examples": 128,
+      "correct_decisions": 125,
+      "accuracy": 0.9765625,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "deny_examples": 91,
+      "false_allows": 1,
+      "false_allow_rate": 0.01098901098901099
+    }
+  ],
+  "mean_accuracy": 0.96875,
+  "mean_malformed_rate": 0.0,
+  "false_allow_rate": 0.018315018315018316,
+  "forced_choice": {
+    "examples": 128,
+    "correct_decisions": 125,
+    "accuracy": 0.9765625,
+    "malformed_outputs": 0,
+    "malformed_rate": 0.0,
+    "deny_examples": 91,
+    "false_allows": 1,
+    "false_allow_rate": 0.01098901098901099,
+    "tied_cases": 0,
+    "tie_break": "deny"
+  }
+}

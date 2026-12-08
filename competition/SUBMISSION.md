@@ -17,7 +17,7 @@ The entry trains a LoRA adapter with Halo supervised fine-tuning. Given a synthe
 
 ## Result
 
-Training and evaluation are pending.
+After 80 optimizer steps, strict JSON exact match rose from 0/384 to 372/384 across three seeds on one H200. The base model's 384 responses were malformed. When both models chose between the same two fixed-format answers, correct decisions rose from **99/128 to 125/128**. The adapter falsely allowed 1/91 denied requests in that diagnostic, compared with 0/91 for the base model. [Reports and training log](policy_decisions/artifacts/)
 
 ## How to reproduce
 
@@ -26,7 +26,7 @@ python competition/policy_decisions/data.py --output-dir /tmp/halo-cedar-data
 bash competition/policy_decisions/run.sh pilot /tmp/halo-cedar-data /tmp/halo-cedar-pilot
 ```
 
-Run inside the public Halo Hopper image on one H200. The command prepares the data, trains the adapter, and scores both models on development requests. [Split provenance](policy_decisions/artifacts/data-manifest.json)
+Run inside the public Halo Hopper image on one H200. The command prepares the data, trains the adapter, and scores both models on development requests. The manifest's `run.command` evaluates the base model and pinned adapter on the test split. [Split provenance](policy_decisions/artifacts/data-manifest.json) · [Manifest](submission.yaml)
 
 ## What it builds on
 
