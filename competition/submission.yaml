@@ -105,9 +105,9 @@ finetune:
   checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/policy_decisions/sft.yaml"
-  command: ""           # the training command you ran. Its seed goes in result.seed.
+  command: "python competition/policy_decisions/data.py --output-dir /tmp/halo-cedar-data && bash competition/policy_decisions/run.sh pilot /tmp/halo-cedar-data /tmp/halo-cedar-pilot"
   dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
+  dataset_code: "competition/policy_decisions/data.py"
   generated_with: []    # models that generated the data, each as "<service>: <model>"
   eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
@@ -153,13 +153,14 @@ builds_on:
   - "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-BF16/tree/fb3313d27dd71163eb24636a1845883489b542f2"
   - "https://huggingface.co/datasets/harness-hub/UltraCyber/tree/d2027870df521d1ae8c20ed64a968a5438ab985a"
   - "https://huggingface.co/datasets/harness-hub/UltraTerminal/tree/1bede45955e0deaa5b1be73b7281a581d1ec4767"
+  - "https://github.com/cedar-policy/cedar-integration-tests/tree/aff4b8b99acb71aa5b288fa236295cccbb40d541"
   - "https://github.com/whitecircle/halo/tree/d18283633f241412d888c2d9a3c3858698be38bd/examples/sft/ministral3"
 writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/policy_decisions/artifacts/"]
 agents:
   - {name: "Codex", model: "gpt-6.2-sol"}
 notes: ""           # free form: anything else the judges should know
