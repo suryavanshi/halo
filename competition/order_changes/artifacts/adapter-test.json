@@ -1,0 +1,54 @@
+{
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "base_revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+  "adapter": "/tmp/tmp.ANLBogSNHe/adapter",
+  "adapter_revision": null,
+  "data": "/tmp/tmp.ANLBogSNHe/test.jsonl",
+  "hardware": "NVIDIA H200",
+  "batch_size": 8,
+  "generation": {
+    "do_sample": true,
+    "temperature": 0.3,
+    "top_p": 0.95,
+    "top_k": 0,
+    "max_new_tokens": 96
+  },
+  "per_seed": [
+    {
+      "seed": 17,
+      "examples": 240,
+      "exact_matches": 230,
+      "exact_match_rate": 0.9583333333333334,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "unsupported_fields": 2,
+      "null_fields_scored": 420,
+      "unsupported_field_rate": 0.004761904761904762
+    },
+    {
+      "seed": 29,
+      "examples": 240,
+      "exact_matches": 230,
+      "exact_match_rate": 0.9583333333333334,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "unsupported_fields": 1,
+      "null_fields_scored": 420,
+      "unsupported_field_rate": 0.002380952380952381
+    },
+    {
+      "seed": 43,
+      "examples": 240,
+      "exact_matches": 231,
+      "exact_match_rate": 0.9625,
+      "malformed_outputs": 0,
+      "malformed_rate": 0.0,
+      "unsupported_fields": 2,
+      "null_fields_scored": 420,
+      "unsupported_field_rate": 0.004761904761904762
+    }
+  ],
+  "mean_exact_match_rate": 0.9597222222222223,
+  "mean_malformed_rate": 0.0,
+  "pooled_unsupported_field_rate": 0.003968253968253968
+}

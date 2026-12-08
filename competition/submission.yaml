@@ -54,11 +54,16 @@ base_commit: "d18283633f241412d888c2d9a3c3858698be38bd"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: "competition/order_changes/sft.yaml"  # path of the configuration it uses, if any
+  command: >-
+    bash -c 'python competition/order_changes/evaluate.py --data "$1" &&
+    python competition/order_changes/evaluate.py --data "$1" --adapter "$2" --adapter-revision "$3"'
+    halo-eval
+    https://huggingface.co/datasets/suryavanshi/halo-order-changes/resolve/cc98e43ce3dc5f7d4968eaf7c21523d034287b7c/test.jsonl
+    suryavanshi/halo-order-changes a7ea4d859fb920aa660fbb4932b1c1fbea6c9f8d
+  config: ""        # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "H200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 3.8      # Both evaluations on H200 with test data and the adapter staged locally.
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -70,16 +75,24 @@ run:
 result:
   metric: "Strict JSON exact record match"  # what you measured, for example "tokens per second per GPU" or "task success"
   unit: "fraction of conversations"
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  baseline: 0.5888888888888889
+  value: 0.9597222222222223
+  repeats: 3
+  seed: 17
+  conditions: "240 held-out conversations per evaluation seed (17, 29, 43). One H200, BF16, batch size 8, temperature 0.3, top-p 0.95, no top-k cap, maximum 96 generated tokens."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:
+    - {label: "Held-out exact match, seed 17", baseline: 0.5875, value: 0.9583333333333334}
+    - {label: "Held-out exact match, seed 29", baseline: 0.5875, value: 0.9583333333333334}
+    - {label: "Held-out exact match, seed 43", baseline: 0.5916666666666667, value: 0.9625}
+    - {label: "Held-out malformed response rate", baseline: 0.004166666666666667, value: 0.0}
+    - {label: "Held-out unsupported field rate among null fields in valid outputs", baseline: 0.1574740207833733, value: 0.003968253968253968}
+    - {label: "Development exact match across seeds", baseline: 0.49259259259259264, value: 0.8444444444444444}
+    - {label: "Development malformed response rate", baseline: 0.007407407407407408, value: 0.005555555555555556}
+    - {label: "Development unsupported field rate among null fields in valid outputs", baseline: 0.20042643923240938, value: 0.06050955414012739}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -102,15 +115,17 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/suryavanshi/halo-order-changes"  # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/order_changes/sft.yaml"  # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
+  command: "bash competition/order_changes/run.sh pilot /tmp/halo-order-changes-pilot"
+  dataset: "https://huggingface.co/datasets/suryavanshi/halo-order-changes/tree/cc98e43ce3dc5f7d4968eaf7c21523d034287b7c"
   dataset_code: "competition/order_changes/data.py"  # path of the code that generated it
   generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_command: >-
+    python competition/order_changes/evaluate.py --data
+    https://huggingface.co/datasets/suryavanshi/halo-order-changes/resolve/cc98e43ce3dc5f7d4968eaf7c21523d034287b7c/test.jsonl
+  eval_data: "https://huggingface.co/datasets/suryavanshi/halo-order-changes/resolve/cc98e43ce3dc5f7d4968eaf7c21523d034287b7c/test.jsonl"
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -157,10 +172,14 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
+artifacts: ["competition/order_changes/artifacts/"]
 agents:
   - {name: "Codex", model: "gpt-6.2-sol"}
-notes: ""           # free form: anything else the judges should know
+notes: >-
+  Hugging Face Jobs ran training and evaluation. The held-out run counted 424/720 and 691/720 exact records,
+  3/720 and 0/720 malformed responses, and 197/1251 and 5/1260 unsupported field claims for base and adapter respectively.
+  Add --adapter suryavanshi/halo-order-changes --adapter-revision a7ea4d859fb920aa660fbb4932b1c1fbea6c9f8d
+  to finetune.eval_command to score the trained adapter.
 limitations: "The task covers three fields and uses synthetic support conversations."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.

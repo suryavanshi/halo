@@ -17,15 +17,19 @@ The recipe trains a Qwen3 LoRA adapter with Halo supervised fine-tuning. Given a
 
 ## Result
 
-Held-out exact record match is pending. The evaluator reports malformed responses and unsupported changes alongside exact match.
+Held-out exact record match rose from **424/720 to 691/720** on one H200 across three evaluation seeds. Malformed responses fell from 3/720 to 0/720. Unsupported claims fell from 197/1,251 to 5/1,260 among fields whose reference was `null` in valid responses. [Per-seed results and logs](order_changes/artifacts/)
 
 ## How to reproduce
 
 ```bash
-bash competition/order_changes/run.sh pilot /tmp/halo-order-changes-pilot
+test_url=https://huggingface.co/datasets/suryavanshi/halo-order-changes/resolve/cc98e43ce3dc5f7d4968eaf7c21523d034287b7c/test.jsonl
+python competition/order_changes/evaluate.py --data "$test_url"
+python competition/order_changes/evaluate.py --data "$test_url" \
+  --adapter suryavanshi/halo-order-changes \
+  --adapter-revision a7ea4d859fb920aa660fbb4932b1c1fbea6c9f8d
 ```
 
-Run inside the public Halo Hopper image on a single H200. The command generates the data locally, evaluates the base model on the development split, trains the adapter with `scripts/training/sft.py`, and scores the saved adapter on the same development split.
+Run inside the public Halo Hopper image on a single H200. To retrain, run `bash competition/order_changes/run.sh pilot /tmp/halo-order-changes-pilot`. This regenerates the splits, trains the adapter with `scripts/training/sft.py`, and scores both models on the development split.
 
 ## What it builds on
 
