@@ -9,8 +9,9 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: `Qwen/Qwen3-4B-Instruct-2507`
 - Best-use tracks: none
 - Team lead: @suryavanshi
-- Planned public fork branch: `work`
+- Branch of the public fork that holds the final code: `work`
 - Writeup: [Hugging Face Space](https://huggingface.co/spaces/suryavanshi/halo-order-changes)
+- X post: [Order changes from support chats](https://x.com/MSuryavansh/status/2130218989322477914)
 
 ## What changed and why
 
