@@ -23,12 +23,20 @@ GENERATION = {
     "top_k": 0,
     "max_new_tokens": 24,
 }
+DECISION_TEXT = {"allow": '{"decision":"allow"}', "deny": '{"decision":"deny"}'}
 
 
 @dataclass(frozen=True)
 class Example:
     messages: list[dict[str, str]]
     decision: str
+
+
+@dataclass(frozen=True)
+class DecisionInput:
+    prefix_ids: list[int]
+    allow_id: int
+    deny_id: int
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -108,6 +116,57 @@ def generate_responses(model, tokenizer, prompts: list[str], batch_size: int) ->
     return completions
 
 
+def prepare_decision_input(tokenizer, messages: list[dict[str, str]], prompt: str) -> DecisionInput:
+    """Find the next-token alternatives after the shared prefix of two complete answers."""
+    prompt_ids = tokenizer(prompt, add_special_tokens=False).input_ids
+    alternatives = []
+    for answer in DECISION_TEXT.values():
+        conversation = [*messages, {"role": "assistant", "content": answer}]
+        rendered = tokenizer.apply_chat_template(conversation, tokenize=False, add_generation_prompt=False)
+        if not rendered.startswith(prompt + answer):
+            raise ValueError("The template did not append the expected decision answer to the prompt")
+        answer_ids = tokenizer(rendered, add_special_tokens=False).input_ids
+        if answer_ids[: len(prompt_ids)] != prompt_ids:
+            raise ValueError("The prompt tokens changed when the template appended the decision answer")
+        alternatives.append(answer_ids)
+
+    allow_ids, deny_ids = alternatives
+    for index, (allow_id, deny_id) in enumerate(zip(allow_ids, deny_ids, strict=False)):
+        if allow_id != deny_id:
+            return DecisionInput(allow_ids[:index], allow_id, deny_id)
+    raise ValueError("Allow and deny answers have no divergent next token")
+
+
+def evaluate_forced_choice(model, tokenizer, examples: list[Example], prompts: list[str], batch_size: int) -> dict:
+    """Compare next-token logits for allow and deny without sampling or parsing model-generated text."""
+    choices = [
+        prepare_decision_input(tokenizer, example.messages, prompt)
+        for example, prompt in zip(examples, prompts, strict=True)
+    ]
+    predictions = []
+    ties = 0
+    with torch.inference_mode():
+        for start in range(0, len(choices), batch_size):
+            cases = choices[start : start + batch_size]
+            batch = tokenizer.pad(
+                [{"input_ids": case.prefix_ids} for case in cases],
+                padding=True,
+                return_attention_mask=True,
+                return_tensors="pt",
+            ).to(model.device)
+            positions = batch.attention_mask.cumsum(dim=1) - 1
+            positions.masked_fill_(batch.attention_mask == 0, 0)
+            logits = model(**batch, position_ids=positions, use_cache=False, logits_to_keep=1).logits[:, -1, :]
+            token_ids = torch.tensor([[case.allow_id, case.deny_id] for case in cases], device=logits.device)
+            pair_logits = logits.gather(1, token_ids)
+            if not torch.isfinite(pair_logits).all():
+                raise ValueError("Non-finite next-token score for a decision alternative")
+            ties += (pair_logits[:, 0] == pair_logits[:, 1]).sum().item()
+            allows = (pair_logits[:, 0] > pair_logits[:, 1]).tolist()
+            predictions.extend(DECISION_TEXT["allow" if allow else "deny"] for allow in allows)
+    return {**score_predictions(examples, predictions), "tied_cases": ties, "tie_break": "deny"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, help="Local JSONL path or public Hugging Face dataset file URL")
@@ -116,6 +175,7 @@ def main() -> None:
     parser.add_argument("--seeds", type=int, nargs="+", default=[17, 29, 43])
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--output", type=Path, help="Also save metrics to this JSON file")
+    parser.add_argument("--forced-choice", action="store_true", help="Also score the two decision continuations")
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("--batch-size must be positive")
@@ -166,6 +226,8 @@ def main() -> None:
         "mean_malformed_rate": fmean(row["malformed_rate"] for row in per_seed),
         "false_allow_rate": false_allows / deny_examples if deny_examples else None,
     }
+    if args.forced_choice:
+        report["forced_choice"] = evaluate_forced_choice(model, tokenizer, examples, prompts, args.batch_size)
     rendered = json.dumps(report, indent=2) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
