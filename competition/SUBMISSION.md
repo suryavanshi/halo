@@ -10,6 +10,7 @@ update this file in the same commit as the manifest, and state no number here th
 - Best-use tracks: none
 - Team lead: @suryavanshi
 - Planned public fork branch: `ft-mistral-policy`
+- Writeup: [Hugging Face Space](https://huggingface.co/spaces/suryavanshi/halo-cedar-decisions)
 
 ## What changed and why
 
