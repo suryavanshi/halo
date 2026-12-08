@@ -9,8 +9,9 @@ update this file in the same commit as the manifest, and state no number here th
 - Model: `mistralai/Ministral-3-8B-Instruct-2512-BF16`
 - Best-use tracks: none
 - Team lead: @suryavanshi
-- Planned public fork branch: `ft-mistral-policy`
+- Branch of the public fork that holds the final code: `ft-mistral-policy`
 - Writeup: [Hugging Face Space](https://huggingface.co/spaces/suryavanshi/halo-cedar-decisions)
+- X post: [Cedar policy decisions with Halo](https://x.com/MSuryavansh/status/2130217444426043645)
 
 ## What changed and why
 
